@@ -1,0 +1,97 @@
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/style.css' %}">
+<script src="{% static 'js/main.js' %}"></script>
+
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Seat Map</title>
+  <style>
+    .seat-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 40px);
+      gap: 8px;
+      justify-content: center;
+      margin-top: 40px;
+    }
+    .seat {
+      width: 40px;
+      height: 40px;
+      text-align: center;
+      line-height: 40px;
+      font-weight: bold;
+      cursor: pointer;
+      user-select: none;
+      border-radius: 5px;
+    }
+    .seat.booked {
+      background: #9E9E9E;
+      cursor: not-allowed;
+    }
+    .seat.available {
+      background: #4CAF50;
+      color: white;
+    }
+    .seat.selected {
+      background: #2196F3;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <h2>Select Your Seats</h2>
+  <div class="seat-grid" id="seatGrid"></div>
+  <button id="bookBtn">Book Selected</button>
+
+  <script>
+    const showId = 1; // Example show ID
+    let selected = [];
+
+    // Fetch seat data from your Django API
+    fetch(`/api/shows/${showId}/seats/`)
+      .then(res => res.json())
+      .then(data => {
+        const grid = document.getElementById("seatGrid");
+        data.forEach(seat => {
+          const div = document.createElement("div");
+          div.classList.add("seat");
+          div.textContent = seat.seat_number;
+
+          if (seat.is_booked) {
+            div.classList.add("booked");
+          } else {
+            div.classList.add("available");
+
+            div.onclick = () => {
+              if (selected.includes(seat.id)) {
+                selected = selected.filter(i => i !== seat.id);
+                div.classList.remove("selected");
+              } else {
+                selected.push(seat.id);
+                div.classList.add("selected");
+              }
+            };
+          }
+
+          grid.appendChild(div);
+        });
+      });
+
+    // After seat selection, send to booking API
+    document.getElementById("bookBtn").onclick = () => {
+      fetch("/api/bookings/", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          // Add Authorization header if protected endpoint
+          // "Authorization": "Bearer <token>"
+        },
+        body: JSON.stringify({ show: showId, seats: selected })
+      })
+      .then(res => res.json())
+      .then(resp => alert("Booked!"))
+      .catch(err => alert("Error booking seats"));
+    };
+  </script>
+</body>
+</html>
